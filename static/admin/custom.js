@@ -143,6 +143,48 @@
     }
   };
 
+  const previewBaseForEntry = (entry) => {
+    const path = String(entry?.get?.("path") || "")
+      .trim()
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "");
+    const collection = String(entry?.get?.("collection") || "");
+    const slug = String(entry?.get?.("slug") || "").trim();
+
+    // Hugo 的 URL 会转为小写；posts / docs 的最终资源目录优先按 slug 判断。
+    if ((collection === "posts" || collection === "docs") && slug) {
+      const segment = encodeURIComponent(decodePathSegment(slug)).toLowerCase();
+
+      return new URL(`/${collection}/${segment}/`, window.location.origin).href;
+    }
+
+    const route = (() => {
+      if (!path) {
+        if (collection === "posts") return "posts/";
+        if (collection === "docs") return "docs/";
+        return "";
+      }
+
+      const repoPath = path.replace(/^.*?\/content\//, "");
+
+      if (/^_index\./i.test(repoPath)) {
+        return "";
+      }
+
+      return repoPath
+        .replace(/\.(?:md|markdown|html)$/i, "/")
+        .replace(/(^|\/)index\/$/i, "$1")
+        .split("/")
+        .filter(Boolean)
+        .map((segment) => encodeURIComponent(decodePathSegment(segment)).toLowerCase())
+        .join("/");
+    })();
+
+    const pagePath = route ? `/${route}/` : "/";
+
+    return new URL(pagePath, window.location.origin).href;
+  };
+
   const repoPathForSource = (entryPath, source) => {
     const cleanPath = String(source || "").trim().split(/[?#]/)[0];
 
@@ -185,6 +227,42 @@
     return `${contentRoot}${[...entrySegments, ...targetSegments].join("/")}`;
   };
 
+  const draftMediaFilesFor = (entry) => {
+    const files = entry?.getIn?.(["mediaFiles"]);
+
+    if (!files || typeof files.toJS !== "function") {
+      return [];
+    }
+
+    try {
+      const list = files.toJS();
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const draftBlobURLForSource = (source, entry) => {
+    const cleanPath = String(source || "").trim().split(/[?#]/)[0];
+    const fileName = decodePathSegment(cleanPath.split("/").pop() || "");
+
+    if (!fileName) {
+      return undefined;
+    }
+
+    return draftMediaFilesFor(entry).find((file) => {
+      const filePath = String(file?.path || "").replace(/\\/g, "/");
+      const url = String(file?.url || file?.displayURL || "");
+
+      return (
+        /^blob:/i.test(url) &&
+        (filePath === cleanPath ||
+          filePath.endsWith(`/${fileName}`) ||
+          String(file?.name || "") === fileName)
+      );
+    })?.url;
+  };
+
   const assetCandidatesForSource = (source, entryPath) => {
     const cleanSource = String(source || "").trim();
     const candidates = [cleanSource];
@@ -209,6 +287,12 @@
       return value;
     }
 
+    const draftURL = draftBlobURLForSource(value, entry);
+
+    if (draftURL) {
+      return draftURL;
+    }
+
     const entryPath = entry?.get?.("path") || "";
 
     for (const candidate of assetCandidatesForSource(value, entryPath)) {
@@ -228,6 +312,65 @@
     }
 
     return undefined;
+  };
+
+  const previewSourceURL = (source, entry, getAsset) => {
+    const value = String(source || "").trim();
+
+    if (!value) {
+      return undefined;
+    }
+
+    if (value.startsWith("/") || isHttpUrl(value) || /^(?:data:|blob:)/i.test(value)) {
+      return value;
+    }
+
+    const blobURL = previewAssetURL(value, entry, getAsset);
+
+    if (blobURL) {
+      return blobURL;
+    }
+
+    try {
+      return new URL(value, previewBaseForEntry(entry)).href;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const markdownBodyForPreview = (body, entry, getAsset) => {
+    const value = String(body || "");
+
+    // Sveltia 的 renderRichText 只处理 CMS 自己理解的媒体路径；Hugo page bundle 的
+    // `./image.webp` 会被它留在原处，再被 iframe 的 <base href="/"> 解析成根路径。
+    // 因此这里在送入 CMS 渲染器前，只对预览副本做 Hugo URL / 草稿 blob URL 替换。
+    const rewrittenHTML = value.replace(
+      /(<img\b[^>]*\bsrc=)(["'])(.*?)(\2)([^>]*>)/gis,
+      (match, prefix, quote, source, quoteEnd, suffix) => {
+        const nextSource = previewSourceURL(source, entry, getAsset);
+
+        return nextSource ? `${prefix}${quote}${nextSource}${quoteEnd}${suffix}` : match;
+      },
+    );
+
+    return rewrittenHTML.replace(
+      /(!\[[^\]]*\]\()([^)]+)(\))/g,
+      (match, prefix, destination, suffix) => {
+        const details = destination.trim().match(/^(\S+)(?:\s+([^]+))?$/);
+
+        if (!details) {
+          return match;
+        }
+
+        const nextSource = previewSourceURL(details[1], entry, getAsset);
+
+        if (!nextSource) {
+          return match;
+        }
+
+        return `${prefix}${nextSource}${details[2] ? ` ${details[2]}` : ""}${suffix}`;
+      },
+    );
   };
 
   /**
@@ -289,9 +432,10 @@
     </div>`;
   };
 
-  const ArticlePreview = ({ entry, title = "正文" }) => {
+  const ArticlePreview = ({ entry, getAsset, title = "正文" }) => {
     const data = dataAsObject(entry);
     const showDate = data.showDate !== false;
+    const previewBody = markdownBodyForPreview(data.body, entry, getAsset);
 
     return html`<div
       class="dark site-preview m-auto flex h-screen max-w-7xl flex-col px-6 text-lg leading-7 text-neutral-900 sm:px-14 md:px-24 lg:px-32 dark:text-neutral"
@@ -309,7 +453,7 @@
           ${renderTaxonomies(data)}
         </header>
         <section class="mt-0 flex max-w-full flex-col prose dark:prose-invert lg:flex-row">
-          ${RichTextPreview({ body: data.body })}
+          ${RichTextPreview({ body: previewBody })}
         </section>
       </article>
     </div>`;
@@ -328,6 +472,7 @@
     const body = typeof data.body === "string" ? data.body : "";
     const shortcodePattern = /\{\{[<%]\s*contributors\s*\/?\s*[>%]\}\}/;
     const hasShortcode = shortcodePattern.test(body);
+    const previewBody = markdownBodyForPreview(body, entry, getAsset);
 
     return html`<div
       class="dark site-preview m-auto flex h-screen max-w-7xl flex-col px-6 text-lg leading-7 text-neutral-900 sm:px-14 md:px-24 lg:px-32 dark:text-neutral"
@@ -383,7 +528,7 @@
               : html`<div class="preview-warning">
                   正文缺少 <code>${"{{< contributors >}}"}</code> 短代码，贡献者卡片不会显示。
                 </div>`}
-            ${RichTextPreview({ body, className: "article-body mt-8" })}
+            ${RichTextPreview({ body: previewBody, className: "article-body mt-8" })}
           </div>
         </section>
       </article>
