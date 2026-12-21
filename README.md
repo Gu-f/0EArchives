@@ -12,21 +12,19 @@
 
 Theme Ver: 3.13.0
 
-#### 拉取主题子模块
+#### 主题目录
 
-`git submodule update --init --recursive`  # 初始化并更新子模块  
-`git submodule update --recursive --remote`  # 后续主仓如果更新了子模块指针，则使用该命令更新子模块  
-`git submodule status`  # 检查子模块状态  
+`themes/blowfish/` 是 [Blowfish](https://github.com/nunocorcao/blowfish) v3.13.0 的完整拷贝
+（已去掉 `exampleSite/`、`images/`、`.github/` 等与站点运行无关的内容，保留 LICENSE）。
+克隆仓库后无需任何额外步骤即可直接构建。
 
 `hugo server --bind="0.0.0.0" --port=12345 -D --baseURL="http://127.0.0.1:12345"` # 开发Server  
 
-#### 子模块版本切换
+#### 升级主题
 
-`cd themes/blowfish`  # 进入子模块文件夹  
-`git fetch --tags`  # 拉取Tag版本号  
-`git tag -l`  # 查看Tag版本号  
-`git checkout tags/v3.13.0`  # 切换到3.13.0版本  
-`git status`  # 确保处于分离状态，显示 HEAD detached at v3.13.0
+`scripts/update-theme.sh`  # 同步到默认版本（脚本内的 v3.13.0）  
+`scripts/update-theme.sh v3.14.0`  # 同步到指定 tag；随后更新上面的 Theme Ver 并提交  
+`git config --global url.git@github.com:.insteadOf https://github.com/`  # 可选
 
 ### 网页编辑后台
 
@@ -48,7 +46,7 @@ Theme Ver: 3.13.0
 | 设置 | 值 |
 | --- | --- |
 | Production branch | `main` |
-| Build command | `git submodule update --init --recursive && hugo --gc --minify` |
+| Build command | `hugo --gc --minify` |
 | Deploy command | `npx wrangler deploy` |
 | Preview command | `npx wrangler preview` |
 | Root directory | 留空 |
