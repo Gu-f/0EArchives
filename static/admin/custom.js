@@ -135,14 +135,170 @@
     CMS.registerPreviewStyle("/admin/preview.css");
   }
 
-  const renderMarkdown = (body) => {
+  const decodePathSegment = (segment) => {
+    try {
+      return decodeURIComponent(segment);
+    } catch {
+      return segment;
+    }
+  };
+
+  const previewBaseForEntry = (entry) => {
+    const path = String(entry?.get?.("path") || "")
+      .trim()
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "");
+    const collection = String(entry?.get?.("collection") || "");
+
+    // Hugo 的 URL 会转为小写，这里只用于预览时拼接相对资源地址，不修改正文内容。
+    const route = (() => {
+      if (!path) {
+        if (collection === "posts") return "posts/";
+        if (collection === "docs") return "docs/";
+        return "";
+      }
+
+      const repoPath = path.replace(/^.*?\/content\//, "");
+
+      if (/^_index\./i.test(repoPath)) {
+        return "";
+      }
+
+      return repoPath
+        .replace(/\.(?:md|markdown|html)$/i, "/")
+        .replace(/(^|\/)index\/$/i, "$1")
+        .split("/")
+        .filter(Boolean)
+        .map((segment) => encodeURIComponent(decodePathSegment(segment)).toLowerCase())
+        .join("/");
+    })();
+
+    const pagePath = route ? `/${route}/` : "/";
+
+    return new URL(pagePath, window.location.origin).href;
+  };
+
+  const repoPathForSource = (entryPath, source) => {
+    const cleanPath = String(source || "").trim().split(/[?#]/)[0];
+
+    if (!cleanPath || isHttpUrl(cleanPath) || /^(?:data:|blob:)/i.test(cleanPath)) {
+      return undefined;
+    }
+
+    // CMS 里的公开路径（/img/...）在仓库中通常位于 static/。
+    if (cleanPath.startsWith("/")) {
+      return `static${cleanPath}`;
+    }
+
+    const normalizedEntryPath = String(entryPath || "").replace(/\\/g, "/");
+    const contentIndex = normalizedEntryPath.toLowerCase().indexOf("content/");
+
+    if (contentIndex < 0) {
+      return undefined;
+    }
+
+    const contentRoot = normalizedEntryPath.slice(0, contentIndex + "content/".length);
+    const entrySegments = normalizedEntryPath
+      .slice(contentIndex + "content/".length)
+      .split("/")
+      .filter(Boolean);
+
+    // 去掉 entry 文件本身，得到 entry 所在目录。
+    entrySegments.pop();
+
+    const sourceSegments = cleanPath.split("/").filter((segment) => segment && segment !== ".");
+    const targetSegments = [];
+
+    for (const segment of sourceSegments) {
+      if (segment === "..") {
+        targetSegments.pop();
+      } else {
+        targetSegments.push(decodePathSegment(segment));
+      }
+    }
+
+    return `${contentRoot}${[...entrySegments, ...targetSegments].join("/")}`;
+  };
+
+  const assetCandidatesForSource = (source, entryPath) => {
+    const cleanSource = String(source || "").trim();
+    const candidates = [cleanSource];
+    const repoPath = repoPathForSource(entryPath, cleanSource);
+
+    if (repoPath && !candidates.includes(repoPath)) {
+      candidates.push(repoPath);
+    }
+
+    return candidates;
+  };
+
+  const previewAssetURL = (source, entry, getAsset) => {
+    const value = String(source || "").trim();
+
+    if (!value) {
+      return undefined;
+    }
+
+    // 尚未保存/发布的草稿文件通常已经是 blob URL；已保存但未发布的文件由 getAsset 提供。
+    if (isHttpUrl(value) || /^(?:data:|blob:)/i.test(value)) {
+      return value;
+    }
+
+    const entryPath = entry?.get?.("path") || "";
+
+    for (const candidate of assetCandidatesForSource(value, entryPath)) {
+      try {
+        const asset = getAsset?.(candidate);
+
+        if (asset?.url) {
+          return asset.url;
+        }
+      } catch {
+        // 找不到 asset 时继续尝试其他路径。
+      }
+    }
+
+    return undefined;
+  };
+
+  const renderMarkdown = (body, entry, getAsset) => {
     if (!body || !window.marked || !window.DOMPurify) return "";
 
     const rendered = window.marked.parse(
       String(body).replace(/\{\{[<%]\s*contributors\s*\/?\s*[>%]\}\}/g, ""),
     );
 
-    return typeof rendered === "string" ? window.DOMPurify.sanitize(rendered) : "";
+    if (typeof rendered !== "string") return "";
+
+    const safeHtml = window.DOMPurify.sanitize(rendered);
+    const work = document.createElement("template");
+    work.innerHTML = safeHtml;
+    const base = previewBaseForEntry(entry);
+
+    // 仅在预览 DOM 中拼接相对图片地址；正文里继续保留 ./foo.webp 这类相对路径。
+    work.content.querySelectorAll("img[src]").forEach((image) => {
+      const src = String(image.getAttribute("src") || "").trim();
+
+      if (!src || /^(?:https?:|data:|blob:)/i.test(src)) {
+        return;
+      }
+
+      const previewURL = previewAssetURL(src, entry, getAsset);
+
+      try {
+        const resolved = previewURL ? new URL(previewURL, base) : new URL(src, base);
+
+        if (resolved.protocol !== "https:" && resolved.protocol !== "http:") {
+          return;
+        }
+
+        image.setAttribute("src", resolved.href);
+      } catch {
+        // 无效地址交给浏览器原样处理。
+      }
+    });
+
+    return work.innerHTML;
   };
 
   const renderTaxonomies = (data) => {
@@ -172,9 +328,9 @@
     </div>`;
   };
 
-  const ArticlePreview = ({ entry, title = "正文" }) => {
+  const ArticlePreview = ({ entry, getAsset, title = "正文" }) => {
     const data = dataAsObject(entry);
-    const bodyHtml = renderMarkdown(data.body);
+    const bodyHtml = renderMarkdown(data.body, entry, getAsset);
     const showDate = data.showDate !== false;
 
     return html`<div
@@ -209,13 +365,13 @@
   CMS.registerPreviewTemplate("home", ArticlePreview);
   CMS.registerPreviewTemplate("about", (props) => ArticlePreview(props));
 
-  CMS.registerPreviewTemplate("contributor", ({ entry }) => {
+  CMS.registerPreviewTemplate("contributor", ({ entry, getAsset }) => {
     const data = entry?.getIn?.(["data"])?.toJS?.() ?? {};
     const contributors = Array.isArray(data.contributors) ? data.contributors : [];
     const body = typeof data.body === "string" ? data.body : "";
     const shortcodePattern = /\{\{[<%]\s*contributors\s*\/?\s*[>%]\}\}/;
     const hasShortcode = shortcodePattern.test(body);
-    const bodyHtml = renderMarkdown(body);
+    const bodyHtml = renderMarkdown(body, entry, getAsset);
 
     return html`<div
       class="dark site-preview m-auto flex h-screen max-w-7xl flex-col px-6 text-lg leading-7 text-neutral-900 sm:px-14 md:px-24 lg:px-32 dark:text-neutral"
@@ -233,6 +389,9 @@
               ? html`<div class="contributors-grid">
                   ${contributors.map((contributor) => {
                     const url = isHttpUrl(contributor.url) ? contributor.url : undefined;
+                    const avatarURL =
+                      previewAssetURL(contributor.avatar, entry, getAsset) ||
+                      contributor.avatar;
 
                     return html`<a
                       class="contributor-card"
@@ -244,7 +403,7 @@
                       ${contributor.avatar
                         ? html`<img
                             class="contributor-avatar"
-                            src=${contributor.avatar}
+                            src=${avatarURL}
                             alt=${contributor.name || ""}
                           />`
                         : html`<span
