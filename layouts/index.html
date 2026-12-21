@@ -1,0 +1,37 @@
+{{ define "main" }}
+  {{/*
+    Publish an unfingerprinted copy of the site CSS for the CMS preview.
+    Hugo fingerprints the main bundle, but the CMS needs a stable URL. The pipeline is the same
+    as the one used by themes/blowfish/layouts/partials/head.html; if the theme changes its CSS
+    sources, update this block with it.
+  */}}
+  {{ $schemeName := site.Params.colorScheme | default "blowfish" }}
+  {{ $cssScheme := resources.Get (printf "css/schemes/%s.css" (lower $schemeName))
+    | default (resources.Get "css/schemes/blowfish.css") }}
+  {{ $cssResources := slice $cssScheme (resources.Get "css/compiled/main.css") }}
+  {{ with resources.Get "css/custom.css" }}
+    {{ $cssResources = $cssResources | append . }}
+  {{ end }}
+  {{ if not (site.Params.disableImageZoom | default true) }}
+    {{ $cssResources = $cssResources | append (resources.Get "lib/zoom/style.css") }}
+  {{ end }}
+  {{ $sitePreviewCSS := $cssResources
+    | resources.Concat "css/main.bundle.css"
+    | resources.Minify
+    | resources.Copy "admin/site-preview.css" }}
+  {{ $sitePreviewURL := $sitePreviewCSS.Permalink }}
+
+  {{ if site.Params.homepage.layoutSwitcher | default false }}
+    {{ partial "home/layout-switcher.html" . }}
+  {{ else }}
+    {{ $partial := print "home/" site.Params.homepage.layout ".html" }}
+    {{ if templates.Exists ( printf "partials/%s" $partial ) }}
+      {{ partial $partial . }}
+    {{ else }}
+      {{ partial "home/profile.html" . }}
+    {{ end }}
+  {{ end }}
+  <section>
+    {{ partial "recent-articles/main.html" . }}
+  </section>
+{{ end }}

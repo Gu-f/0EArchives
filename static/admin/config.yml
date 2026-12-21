@@ -78,7 +78,7 @@ collections:
       - { name: categories, label: "类别", widget: list, required: false }
       - { name: tags, label: "标签", widget: list, required: false }
       - { name: series, label: "系列", widget: list, required: false }
-      - { name: authors, label: "作者", widget: list, required: false }
+      - { name: authors, label: "作者", widget: list, required: false, hint: "保存时自动加入当前登录用户；已存在则不重复。" }
       - { name: weight, label: "排序权重", widget: number, value_type: int, required: false }
       - { name: showAuthor, label: "显示作者", widget: boolean, default: false, required: false }
       - { name: body, label: "正文", widget: markdown }
@@ -107,7 +107,7 @@ collections:
       - { name: description, label: "摘要", widget: text, required: false }
       - { name: categories, label: "类别", widget: list, required: false }
       - { name: weight, label: "排序权重", widget: number, value_type: int, required: false }
-      - { name: authors, label: "作者", widget: list, required: false }
+      - { name: authors, label: "作者", widget: list, required: false, hint: "保存时自动加入当前登录用户；已存在则不重复。" }
       - { name: showAuthor, label: "显示作者", widget: boolean, default: false, required: false }
       - { name: body, label: "正文", widget: markdown }
 

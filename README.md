@@ -35,8 +35,10 @@ Theme Ver: 3.13.0
 - `static/admin/index.html`：后台入口页面
 - `static/admin/config.yml`：内容模型配置（集合、字段、发布流程）
 - `static/admin/custom.css`：后台界面微调（与站点蓝色主题保持一致）
-- `static/admin/custom.js`：贡献者页的自定义预览模板
-- `static/admin/preview.css`：预览面板样式（预览是独立 iframe，需单独注入）
+- `static/admin/custom.js`：站点预览模板、自动作者、贡献者页的自定义卡片预览
+- `static/admin/preview.css`：预览容器校正样式（预览是独立 iframe，需单独注入）
+- `layouts/index.html`：在构建时把站点 CSS 发布为 `/admin/site-preview.min.css`，
+  供 CMS 预览使用稳定 URL，避免 Hugo 指纹文件名变化导致预览失效
 
 后台脚本固定为 `@sveltia/cms@5.15.1`；升级时请同步检查 `custom.js` 用到的
 `CMS.registerPreviewTemplate` / `CMS.registerPreviewStyle` API 是否仍然兼容。
@@ -47,6 +49,13 @@ Theme Ver: 3.13.0
 
 「贡献者」单页使用结构化的 `contributors` 列表（名称、主页链接、头像、简介），
 正文中的 `{{< contributors >}}` 短代码会把列表渲染成卡片；卡片样式在 `assets/css/custom.css`。
+
+后台保存「档案」或「文档」时，`custom.js` 的 `preSave` 钩子会自动把当前登录用户的
+GitHub login 写入 `authors`；该用户已在列表中时不会重复添加。
+
+新贡献者的信息也会自动同步：编辑并保存「贡献者」单页时，CMS 会补上当前登录用户；
+对普通页面的 Pull Request，`.github/workflows/auto-contributor.yml` 会在 PR 合入后
+读取 PR 作者资料并追加到 `content/contributor.md`。已存在的贡献者不会重复添加。
 
 ### 部署（Cloudflare Workers）
 

@@ -1,0 +1,130 @@
+name: Auto add contributor
+
+on:
+  # The workflow only checks out the base branch and reads PR metadata; it never checks out the
+  # contributor’s fork, so this targeted event is safe and can receive a writable token.
+  pull_request_target:
+    types:
+      - closed
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributors-${{ github.event.pull_request.base.ref }}
+  cancel-in-progress: false
+
+jobs:
+  add-contributor:
+    if: github.event.pull_request.merged == true && !endsWith(github.event.pull_request.user.login, '[bot]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+
+      - name: Add the pull-request author to contributors
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+          import urllib.parse
+          import urllib.request
+
+          login = os.environ["PR_AUTHOR"].strip()
+          path = pathlib.Path("content/contributor.md")
+          text = path.read_text(encoding="utf-8")
+
+          request = urllib.request.Request(
+              f"https://api.github.com/users/{login}",
+              headers={
+                  "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "0EArchives-contributor-sync",
+              },
+          )
+          with urllib.request.urlopen(request) as response:
+              profile = json.load(response)
+
+          name = (profile.get("name") or login).strip()
+          bio = (profile.get("bio") or "").strip()
+          profile_url = profile.get("html_url") or f"https://github.com/{login}"
+          avatar_url = f"https://github.com/{login}.png"
+          login_key = login.casefold()
+
+          def github_login(value):
+              match = re.match(r"^https?://(?:www\.)?github\.com/([^/?#]+)", value.casefold())
+              if not match:
+                  return None
+              return urllib.parse.unquote(match.group(1))
+
+          lines = text.splitlines(keepends=True)
+          try:
+              list_key = next(i for i, line in enumerate(lines) if line.rstrip() == "contributors:")
+          except StopIteration:
+              raise SystemExit("contributors list was not found in content/contributor.md")
+
+          list_start = list_key + 1
+          list_end = list_start
+          while list_end < len(lines) and lines[list_end].lstrip() and not lines[list_end].startswith(("---", "title:")):
+              list_end += 1
+
+          list_lines = [line.rstrip("\n") for line in lines[list_start:list_end]]
+          item_starts = [i for i, line in enumerate(list_lines) if line.startswith("  - ")]
+          if item_starts:
+              item_starts.append(len(list_lines))
+              for start, end in zip(item_starts, item_starts[1:]):
+                  item = list_lines[start:end]
+                  values = {}
+                  for line in item[1:]:
+                      match = re.match(r"\s+([A-Za-z0-9_-]+):\s*(.*)$", line)
+                      if match:
+                          values[match.group(1)] = match.group(2).strip().strip("'\"")
+                  if github_login(values.get("url", "")) == login_key:
+                      print(f"{login} is already listed; no change needed.")
+                      raise SystemExit(0)
+
+              new_item = [
+                  "  - name: " + json.dumps(name, ensure_ascii=False),
+                  "    url: " + json.dumps(profile_url, ensure_ascii=False),
+                  "    avatar: " + json.dumps(avatar_url, ensure_ascii=False),
+              ]
+              if bio:
+                  new_item.append("    bio: " + json.dumps(bio, ensure_ascii=False))
+              list_lines.extend(new_item)
+          else:
+              new_item = [
+                  "  - name: " + json.dumps(name, ensure_ascii=False),
+                  "    url: " + json.dumps(profile_url, ensure_ascii=False),
+                  "    avatar: " + json.dumps(avatar_url, ensure_ascii=False),
+              ]
+              if bio:
+                  new_item.append("    bio: " + json.dumps(bio, ensure_ascii=False))
+              list_lines = new_item
+
+          updated = lines[:list_start] + [line + "\n" for line in list_lines] + lines[list_end:]
+          path.write_text("".join(updated), encoding="utf-8")
+          PY
+
+      - name: Commit the updated contributors page
+        id: commit
+        run: |
+          if git diff --quiet -- content/contributor.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/contributor.md
+          git commit -m "chore: add contributor ${{ github.event.pull_request.user.login }}"
+          git push origin HEAD:${{ github.event.pull_request.base.ref }}
+          echo "changed=true" >> "$GITHUB_OUTPUT"

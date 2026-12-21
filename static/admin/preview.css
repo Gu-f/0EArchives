@@ -1,6 +1,6 @@
 /*
- * 贡献者页在 CMS 预览面板中的样式。
- * 预览面板是独立 iframe，不会继承后台页面的 CSS，需要单独注入。
+ * CMS 预览面板的容器校正。
+ * 站点 CSS 由 Hugo 发布到 /admin/site-preview.min.css，这里不复制前台样式，避免双份定义。
  */
 
 :root {
@@ -10,33 +10,17 @@
 html,
 body {
   margin: 0;
+  min-height: 100%;
   padding: 0;
   background: #1e293b;
-}
-
-.contributors-preview {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 32px 24px 48px;
   color: #f8fafc;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC",
-    "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-.preview-title {
-  margin: 0 0 8px;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+.site-preview {
+  min-height: 100%;
 }
 
-.preview-description {
-  margin: 0 0 24px;
-  color: #94a3b8;
-  font-size: 0.95rem;
-}
-
+/* 只在编辑预览里提示 CMS 生成的卡片来源，不影响真实站点 */
 .preview-note {
   margin: 0 0 16px;
   padding: 8px 12px;
@@ -61,69 +45,4 @@ body {
   padding: 1px 4px;
   border-radius: 4px;
   background: rgb(0 0 0 / 25%);
-}
-
-.contributors-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
-}
-
-.contributor-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 20px 14px;
-  border: 1px solid #475569;
-  border-radius: 16px;
-  background: #334155;
-  color: inherit;
-  text-align: center;
-  text-decoration: none;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
-}
-
-.contributor-avatar {
-  width: 64px;
-  height: 64px;
-  border: 2px solid #475569;
-  border-radius: 999px;
-  object-fit: cover;
-}
-
-.contributor-avatar--fallback {
-  display: grid;
-  place-items: center;
-  background: #1e3a8a;
-}
-
-.contributor-name {
-  font-weight: 600;
-}
-
-.contributor-bio {
-  color: #94a3b8;
-  font-size: 0.8rem;
-}
-
-.contributor-link {
-  color: #60a5fa;
-  font-size: 0.75rem;
-  word-break: break-all;
-}
-
-.preview-body {
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid #475569;
-}
-
-.preview-body :is(h1, h2, h3) {
-  margin: 1.2em 0 0.4em;
-}
-
-.preview-body p {
-  margin: 0 0 1em;
-  line-height: 1.7;
 }
