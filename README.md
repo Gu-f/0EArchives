@@ -5,12 +5,12 @@
 
 ### hugo_extended 版本安装
 
-建议版本：hugo v0.147.9  
+建议版本：hugo_extended v0.172.3（Blowfish v3.13.0 要求 0.169.0 ~ 0.172.3，且必须为 extended）  
 [hugo](https://github.com/gohugoio/hugo/releases)
 
 ### Themes
 
-Theme Ver: 2.89.0
+Theme Ver: 3.13.0
 
 #### 拉取主题子模块
 
@@ -25,8 +25,21 @@ Theme Ver: 2.89.0
 `cd themes/blowfish`  # 进入子模块文件夹  
 `git fetch --tags`  # 拉取Tag版本号  
 `git tag -l`  # 查看Tag版本号  
-`git checkout tags/v2.89.0`  # 切换到2.89.0版本  
-`git status`  # 确保处于分离状态，显示 HEAD detached at v2.89.0
+`git checkout tags/v3.13.0`  # 切换到3.13.0版本  
+`git status`  # 确保处于分离状态，显示 HEAD detached at v3.13.0
+
+### 网页编辑后台
+
+站点提供网页编辑能力，入口为 `https://0e.pw/admin/`。
+
+后台文件位于 `static/admin/`，随 Hugo 构建原样发布：
+
+- `static/admin/index.html`：后台入口页面
+- `static/admin/config.yml`：内容模型配置（集合、字段、发布流程）
+
+采用 **Open Authoring** 模式：任何 GitHub 用户登录后，改动会保存在其自己的 fork 分支中，
+并通过 Pull Request 提交到本仓库的 `main` 分支，由维护者审核后合并。维护者本人拥有仓库写权限，
+可直接在仓库分支上使用完整的 Editorial Workflow。
 
 ### License
 

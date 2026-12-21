@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+
+backend:
+  name: github
+  repo: Gu-f/0EArchives
+  branch: main
+
+  # ↓↓↓ 部署后把这里换成你自己的 sveltia-cms-auth Worker 地址（不带结尾斜杠） ↓↓↓
+  base_url: https://auth.0e.pw
+
+  # Open Authoring：没有仓库写权限的用户，在自己的 fork 里开分支并发起 PR
+  open_authoring: true
+
+  # 公开仓库只需 public_repo，避免向贡献者索要全部私有仓库的访问权
+  auth_scope: public_repo
+
+  # 给贡献者的提交加上署名，便于在 git log 里辨认
+  commit_messages:
+    openAuthoring: "{{message}} (by {{author-login}})"
+
+# 必须放在顶层；collection 级的 publish_mode 对贡献者不生效
+publish_mode: editorial_workflow
+
+site_url: https://0e.pw
+display_url: https://0e.pw
+
+# 兜底媒体目录；posts / docs 两个 collection 会覆盖为「条目自己的目录」
+media_folder: static/img/uploads
+public_folder: /img/uploads
+
+collections:
+  # ==================== 档案：content/posts/<slug>/index.md ====================
+  - name: posts
+    label: "档案"
+    label_singular: "档案"
+    folder: content/posts
+    path: "{{slug}}/index"
+    create: true
+    slug: "{{slug}}"
+    format: toml-frontmatter
+    media_folder: ""
+    public_folder: ""
+    preview_path: "/posts/{{slug}}"
+    summary: "{{title}}"
+    fields:
+      - { name: title, label: "标题", widget: string }
+      - name: date
+        label: "日期"
+        widget: datetime
+        format: "YYYY-MM-DD HH:mm:ss"
+        default: "{{now}}"
+      - { name: description, label: "摘要", widget: text, required: false }
+      - { name: categories, label: "类别", widget: list, required: false }
+      - { name: tags, label: "标签", widget: list, required: false }
+      - { name: series, label: "系列", widget: list, required: false }
+      - { name: authors, label: "作者", widget: list, required: false }
+      - { name: weight, label: "排序权重", widget: number, value_type: int, required: false }
+      - { name: showAuthor, label: "显示作者", widget: boolean, default: false, required: false }
+      - { name: body, label: "正文", widget: markdown }
+
+  # ==================== 文档：content/docs/<slug>/index.md ====================
+  - name: docs
+    label: "文档"
+    label_singular: "文档"
+    folder: content/docs
+    path: "{{slug}}/index"
+    create: true
+    slug: "{{slug}}"
+    format: toml-frontmatter
+    media_folder: ""
+    public_folder: ""
+    # 不设 preview_path：docs 下有 envInstall 这类驼峰目录名，Hugo 会把 URL 转小写，
+    # 直接拼 {{slug}} 会得到 404 链接
+    summary: "{{title}}"
+    fields:
+      - { name: title, label: "标题", widget: string }
+      - name: date
+        label: "日期"
+        widget: datetime
+        format: "YYYY-MM-DD HH:mm:ss"
+        default: "{{now}}"
+      - { name: description, label: "摘要", widget: text, required: false }
+      - { name: categories, label: "类别", widget: list, required: false }
+      - { name: weight, label: "排序权重", widget: number, value_type: int, required: false }
+      - { name: authors, label: "作者", widget: list, required: false }
+      - { name: showAuthor, label: "显示作者", widget: boolean, default: false, required: false }
+      - { name: body, label: "正文", widget: markdown }
+
+  # ==================== 单页（YAML front matter，不要配成 toml） ====================
+  - name: pages
+    label: "单页"
+    files:
+      - name: home
+        label: "首页"
+        file: content/_index.zh-cn.md
+        format: yaml-frontmatter
+        fields:
+          - { name: title, label: "标题", widget: string }
+          - { name: description, label: "描述（SEO）", widget: text, required: false }
+          - { name: body, label: "正文", widget: markdown }
+
+      - name: about
+        label: "关于"
+        file: content/about.md
+        format: yaml-frontmatter
+        fields:
+          - { name: title, label: "标题", widget: string }
+          - name: date
+            label: "日期"
+            widget: datetime
+            format: "YYYY-MM-DD HH:mm:ss"
+            required: false
+          - { name: description, label: "描述（SEO）", widget: text, required: false }
+          - { name: showAuthor, label: "显示作者", widget: boolean, default: false, required: false }
+          - { name: showPagination, label: "上下篇导航", widget: boolean, default: true, required: false }
+          - { name: showReadingTime, label: "阅读时间", widget: boolean, default: true, required: false }
+          - { name: showTaxonomies, label: "显示分类", widget: boolean, default: true, required: false }
+          - { name: showRelatedContent, label: "相关文章", widget: boolean, default: true, required: false }
+          - { name: body, label: "正文", widget: markdown }
+
+      - name: contributor
+        label: "贡献者"
+        file: content/contributor.md
+        format: yaml-frontmatter
+        fields:
+          - { name: title, label: "标题", widget: string }
+          - { name: description, label: "描述（SEO）", widget: text, required: false }
+          - { name: authors, label: "作者", widget: list, required: false }
+          - { name: showAuthor, label: "显示作者", widget: boolean, default: false, required: false }
+          - { name: showDate, label: "显示日期", widget: boolean, default: false, required: false }
+          - { name: showPagination, label: "上下篇导航", widget: boolean, default: false, required: false }
+          - { name: showReadingTime, label: "阅读时间", widget: boolean, default: false, required: false }
+          - { name: showTaxonomies, label: "显示分类", widget: boolean, default: false, required: false }
+          - { name: showTableOfContents, label: "目录", widget: boolean, default: false, required: false }
+          - { name: showWordCount, label: "字数", widget: boolean, default: false, required: false }
+          - { name: showZenMode, label: "禅模式", widget: boolean, default: false, required: false }
+          - { name: showRelatedContent, label: "相关文章", widget: boolean, default: false, required: false }
+          - { name: body, label: "正文", widget: markdown }
