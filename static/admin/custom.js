@@ -143,49 +143,6 @@
     }
   };
 
-  const previewBaseForEntry = (entry) => {
-    const path = String(entry?.get?.("path") || "")
-      .trim()
-      .replace(/\\/g, "/")
-      .replace(/^\/+/, "");
-    const collection = String(entry?.get?.("collection") || "");
-    const slug = String(entry?.get?.("slug") || "").trim();
-
-    // Hugo 的 URL 会转为小写，这里只用于预览时拼接相对资源地址，不修改正文内容。
-    // 优先用 slug，因为它对应 preview_path / Hugo 生成的最终 URL；path 主要留给 pages。
-    if ((collection === "posts" || collection === "docs") && slug) {
-      const segment = encodeURIComponent(decodePathSegment(slug)).toLowerCase();
-
-      return new URL(`/${collection}/${segment}/`, window.location.origin).href;
-    }
-
-    const route = (() => {
-      if (!path) {
-        if (collection === "posts") return "posts/";
-        if (collection === "docs") return "docs/";
-        return "";
-      }
-
-      const repoPath = path.replace(/^.*?\/content\//, "");
-
-      if (/^_index\./i.test(repoPath)) {
-        return "";
-      }
-
-      return repoPath
-        .replace(/\.(?:md|markdown|html)$/i, "/")
-        .replace(/(^|\/)index\/$/i, "$1")
-        .split("/")
-        .filter(Boolean)
-        .map((segment) => encodeURIComponent(decodePathSegment(segment)).toLowerCase())
-        .join("/");
-    })();
-
-    const pagePath = route ? `/${route}/` : "/";
-
-    return new URL(pagePath, window.location.origin).href;
-  };
-
   const repoPathForSource = (entryPath, source) => {
     const cleanPath = String(source || "").trim().split(/[?#]/)[0];
 
@@ -273,44 +230,36 @@
     return undefined;
   };
 
-  const renderMarkdown = (body, entry, getAsset) => {
-    if (!body || !window.marked || !window.DOMPurify) return "";
+  /**
+   * 用 Sveltia 官方的 renderRichText 渲染正文。它会走 CMS 内置管线：
+   * Markdown -> HTML、内部图片地址 -> blob URL、代码高亮、DOMPurify 清理。
+   * 这比我们直接用 marked + DOMPurify 更适合未发布/草稿图片。
+   */
+  const RichTextPreview = ({ body, className = "article-content mb-20 max-w-prose" }) => {
+    let destroy;
+    let host;
 
-    const rendered = window.marked.parse(
-      String(body).replace(/\{\{[<%]\s*contributors\s*\/?\s*[>%]\}\}/g, ""),
-    );
-
-    if (typeof rendered !== "string") return "";
-
-    const safeHtml = window.DOMPurify.sanitize(rendered);
-    const work = document.createElement("template");
-    work.innerHTML = safeHtml;
-    const base = previewBaseForEntry(entry);
-
-    // 仅在预览 DOM 中拼接相对图片地址；正文里继续保留 ./foo.webp 这类相对路径。
-    work.content.querySelectorAll("img[src]").forEach((image) => {
-      const src = String(image.getAttribute("src") || "").trim();
-
-      if (!src || /^(?:https?:|data:|blob:)/i.test(src)) {
-        return;
-      }
-
-      const previewURL = previewAssetURL(src, entry, getAsset);
-
-      try {
-        const resolved = previewURL ? new URL(previewURL, base) : new URL(src, base);
-
-        if (resolved.protocol !== "https:" && resolved.protocol !== "http:") {
-          return;
+    return html`<div
+      class=${className}
+      ref=${(element) => {
+        if (element) {
+          host = document.createElement("div");
+          destroy = CMS.renderRichText(
+            host,
+            String(body || "").replace(
+              /\{\{[<%]\s*contributors\s*\/?\s*[>%]\}\}/g,
+              "",
+            ),
+            { fieldConfig: { breaks: true } },
+          );
+          element.replaceChildren(host);
+        } else if (typeof destroy === "function") {
+          destroy();
+          destroy = undefined;
+          host = undefined;
         }
-
-        image.setAttribute("src", resolved.href);
-      } catch {
-        // 无效地址交给浏览器原样处理。
-      }
-    });
-
-    return work.innerHTML;
+      }}
+    ></div>`;
   };
 
   const renderTaxonomies = (data) => {
@@ -340,9 +289,8 @@
     </div>`;
   };
 
-  const ArticlePreview = ({ entry, getAsset, title = "正文" }) => {
+  const ArticlePreview = ({ entry, title = "正文" }) => {
     const data = dataAsObject(entry);
-    const bodyHtml = renderMarkdown(data.body, entry, getAsset);
     const showDate = data.showDate !== false;
 
     return html`<div
@@ -361,10 +309,7 @@
           ${renderTaxonomies(data)}
         </header>
         <section class="mt-0 flex max-w-full flex-col prose dark:prose-invert lg:flex-row">
-          <div
-            class="article-content mb-20 max-w-prose"
-            dangerouslySetInnerHTML=${{ __html: bodyHtml }}
-          ></div>
+          ${RichTextPreview({ body: data.body })}
         </section>
       </article>
     </div>`;
@@ -383,7 +328,6 @@
     const body = typeof data.body === "string" ? data.body : "";
     const shortcodePattern = /\{\{[<%]\s*contributors\s*\/?\s*[>%]\}\}/;
     const hasShortcode = shortcodePattern.test(body);
-    const bodyHtml = renderMarkdown(body, entry, getAsset);
 
     return html`<div
       class="dark site-preview m-auto flex h-screen max-w-7xl flex-col px-6 text-lg leading-7 text-neutral-900 sm:px-14 md:px-24 lg:px-32 dark:text-neutral"
@@ -439,10 +383,7 @@
               : html`<div class="preview-warning">
                   正文缺少 <code>${"{{< contributors >}}"}</code> 短代码，贡献者卡片不会显示。
                 </div>`}
-            <div
-              class="article-body"
-              dangerouslySetInnerHTML=${{ __html: bodyHtml }}
-            ></div>
+            ${RichTextPreview({ body, className: "article-body mt-8" })}
           </div>
         </section>
       </article>

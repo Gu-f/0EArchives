@@ -20,6 +20,21 @@ body {
   min-height: 100%;
 }
 
+/* CMS 预览里禁用懒加载，并确保正文图片不被后台 iframe/CSS 状态影响 */
+.site-preview .article-content img {
+  display: block;
+  visibility: visible;
+  opacity: 1;
+  max-width: 100%;
+  height: auto;
+}
+
+@media print {
+  .site-preview .article-content img {
+    display: none;
+  }
+}
+
 /* 只在编辑预览里提示 CMS 生成的卡片来源，不影响真实站点 */
 .preview-note {
   margin: 0 0 16px;
