@@ -1,0 +1,34 @@
+/*
+ * 零异档案后台自定义样式
+ * Sveltia CMS 的字段节点带有 data-key-path 等属性，可以据此做局部美化。
+ */
+
+/* 字体渲染更清晰 */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 贡献者列表的折叠项：更像一张带头像的小卡片 */
+[data-key-path="contributors"] .item-list .item {
+  border-color: var(--sui-color-border);
+  background-color: var(--sui-color-background-secondary-translucent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+[data-key-path="contributors"] .item-list .item .summary {
+  padding: 10px 12px;
+}
+
+[data-key-path="contributors"] .item-list .item .summary img {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+/* 头像字段的预览稍微放大，方便确认图片 */
+[data-key-path$=".avatar"] img {
+  max-height: 180px;
+  border-radius: 12px;
+}

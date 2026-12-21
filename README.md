@@ -34,10 +34,19 @@ Theme Ver: 3.13.0
 
 - `static/admin/index.html`：后台入口页面
 - `static/admin/config.yml`：内容模型配置（集合、字段、发布流程）
+- `static/admin/custom.css`：后台界面微调（与站点蓝色主题保持一致）
+- `static/admin/custom.js`：贡献者页的自定义预览模板
+- `static/admin/preview.css`：预览面板样式（预览是独立 iframe，需单独注入）
+
+后台脚本固定为 `@sveltia/cms@5.15.1`；升级时请同步检查 `custom.js` 用到的
+`CMS.registerPreviewTemplate` / `CMS.registerPreviewStyle` API 是否仍然兼容。
 
 采用 **Open Authoring** 模式：任何 GitHub 用户登录后，改动会保存在其自己的 fork 分支中，
 并通过 Pull Request 提交到本仓库的 `main` 分支，由维护者审核后合并。维护者本人拥有仓库写权限，
 可直接在仓库分支上使用完整的 Editorial Workflow。
+
+「贡献者」单页使用结构化的 `contributors` 列表（名称、主页链接、头像、简介），
+正文中的 `{{< contributors >}}` 短代码会把列表渲染成卡片；卡片样式在 `assets/css/custom.css`。
 
 ### 部署（Cloudflare Workers）
 

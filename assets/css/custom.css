@@ -1,0 +1,131 @@
+/*
+ * 站点自定义样式：贡献者卡片
+ * 由 layouts/shortcodes/contributors.html 渲染，
+ * 数据来自 content/contributor.md 的 contributors 字段（Sveltia CMS 可编辑）。
+ */
+
+.contributors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+}
+
+.contributor-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid rgba(var(--color-neutral-300), 0.6);
+  border-radius: 1rem;
+  background: rgba(var(--color-neutral-100), 0.8);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.contributor-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--color-primary-500), 0.7);
+  background: rgba(var(--color-primary-50), 0.8);
+}
+
+/* 没有填链接的卡片不做悬停动效，避免看起来可点击 */
+.contributor-card[aria-disabled="true"] {
+  cursor: default;
+}
+
+.contributor-card[aria-disabled="true"]:hover {
+  transform: none;
+  border-color: rgba(var(--color-neutral-300), 0.6);
+  background: rgba(var(--color-neutral-100), 0.8);
+}
+
+html.dark .contributor-card {
+  border-color: rgba(var(--color-neutral-700), 0.9);
+  background: rgba(var(--color-neutral-800), 0.8);
+}
+
+html.dark .contributor-card:hover {
+  border-color: rgba(var(--color-primary-400), 0.8);
+  background: rgba(var(--color-primary-900), 0.5);
+}
+
+html.dark .contributor-card[aria-disabled="true"]:hover {
+  border-color: rgba(var(--color-neutral-700), 0.9);
+  background: rgba(var(--color-neutral-800), 0.8);
+}
+
+.contributor-avatar {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0;
+  border: 2px solid rgba(var(--color-neutral-200), 0.9);
+  border-radius: 9999px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  object-fit: cover;
+}
+
+html.dark .contributor-avatar {
+  border-color: rgba(var(--color-neutral-600), 0.9);
+}
+
+.contributor-avatar--fallback {
+  display: grid;
+  place-items: center;
+  background: rgba(var(--color-primary-100), 0.8);
+  color: rgb(var(--color-primary-700));
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+html.dark .contributor-avatar--fallback {
+  background: rgba(var(--color-primary-900), 0.6);
+  color: rgb(var(--color-primary-300));
+}
+
+.contributor-name {
+  color: rgb(var(--color-neutral-800));
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+html.dark .contributor-name {
+  color: rgb(var(--color-neutral-100));
+}
+
+.contributor-bio {
+  color: rgb(var(--color-neutral-500));
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+html.dark .contributor-bio {
+  color: rgb(var(--color-neutral-400));
+}
+
+.contributor-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: rgb(var(--color-primary-600));
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+html.dark .contributor-link {
+  color: rgb(var(--color-primary-400));
+}
+
+.contributor-card:not([aria-disabled="true"]):hover .contributor-name {
+  color: rgb(var(--color-primary-600));
+}
+
+html.dark .contributor-card:not([aria-disabled="true"]):hover .contributor-name {
+  color: rgb(var(--color-primary-400));
+}

@@ -1,0 +1,44 @@
+{{/*
+  贡献者卡片：读取页面 front matter 中的 contributors 列表。
+  每条支持 name / url / avatar / bio，由 Sveltia CMS 的结构化列表编辑。
+*/}}
+{{ $contributors := .Page.Params.contributors }}
+{{ with $contributors }}
+  <div class="contributors-grid">
+    {{ range . }}
+      {{ $name := .name | default "未命名" }}
+      {{ $url := .url }}
+      {{ $avatar := .avatar }}
+      {{ $bio := .bio }}
+      <a
+        class="contributor-card"
+        {{ with $url }}href="{{ . | safeURL }}" target="_blank" rel="noopener noreferrer"{{ end }}
+        {{ if not $url }}aria-disabled="true"{{ end }}
+      >
+        {{ with $avatar }}
+          <img
+            class="contributor-avatar"
+            src="{{ . | safeURL }}"
+            alt="{{ $name }}"
+            width="72"
+            height="72"
+            loading="lazy"
+          />
+        {{ else }}
+          <span class="contributor-avatar contributor-avatar--fallback" aria-hidden="true">
+            {{ $name | truncate 1 "" }}
+          </span>
+        {{ end }}
+        <span class="contributor-name">{{ $name }}</span>
+        {{ with $bio }}<span class="contributor-bio">{{ . }}</span>{{ end }}
+        {{ with $url }}
+          {{ $isGithub := in . "github.com" }}
+          <span class="contributor-link" title="{{ . }}">
+            {{ partial "icon.html" (cond $isGithub "github" "link") }}
+            <span>{{ cond $isGithub "GitHub" "访问主页" }}</span>
+          </span>
+        {{ end }}
+      </a>
+    {{ end }}
+  </div>
+{{ end }}

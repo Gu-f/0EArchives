@@ -11,8 +11,13 @@ showTableOfContents: false
 showWordCount: false
 showZenMode: false
 showRelatedContent: false
-authors:
-  - Gu-f
+contributors:
+  - name: Gu-f
+    url: https://github.com/Gu-f
+    avatar: https://github.com/Gu-f.png
+    bio: "0EArchives Creator"
 ---
 
-感谢每一位0e档案的贡献者.  
+感谢每一位 0e 档案的贡献者。
+
+{{< contributors >}}

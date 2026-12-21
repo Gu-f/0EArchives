@@ -24,6 +24,31 @@ publish_mode: editorial_workflow
 site_url: https://0e.pw
 display_url: https://0e.pw
 
+# ---- 后台品牌与界面主题 ----
+# 与站点 Blowfish 的蓝色主色、深色背景保持一致
+app_title: "零异档案 · 内容管理"
+
+logo:
+  src: /img/logo.png
+  show_in_header: true
+
+theme:
+  border_radius: 10
+  colors:
+    accent:
+      light: "#2563eb"
+      dark: "#60a5fa"
+    neutral:
+      light: "#64748b"
+      dark: "#94a3b8"
+    background:
+      light: "#f8fafc"
+      dark: "#1e293b"
+  fonts:
+    body: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif'
+    heading: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif'
+    monospace: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace'
+
 # 兜底媒体目录；posts / docs 两个 collection 会覆盖为「条目自己的目录」
 media_folder: static/img/uploads
 public_folder: /img/uploads
@@ -125,7 +150,29 @@ collections:
         fields:
           - { name: title, label: "标题", widget: string }
           - { name: description, label: "描述（SEO）", widget: text, required: false }
-          - { name: authors, label: "作者", widget: list, required: false }
+          # 结构化贡献者列表：每条都有名称、链接、头像和简介，不再只是填名称
+          - name: contributors
+            label: "贡献者"
+            label_singular: "贡献者"
+            widget: list
+            required: false
+            summary: "{{name}}"
+            thumbnail: avatar
+            # 已填写的条目折叠成“头像 + 名称”，新条目自动展开，列表长一些也不乱
+            collapsed: auto
+            hint: "每位贡献者可填写名称、主页链接、头像和一句话介绍；名称显示为卡片标题，链接用于点击跳转。"
+            fields:
+              - { name: name, label: "名称", widget: string }
+              - { name: url, label: "主页链接", widget: string, required: false, hint: "例如 https://github.com/xxx" }
+              - name: avatar
+                label: "头像"
+                widget: image
+                required: false
+                choose_url: true
+                media_folder: /static/img/contributors
+                public_folder: /img/contributors
+                hint: "可上传图片，或直接粘贴图片 URL（如 GitHub 头像）。"
+              - { name: bio, label: "一句话介绍", widget: text, required: false }
           - { name: showAuthor, label: "显示作者", widget: boolean, default: false, required: false }
           - { name: showDate, label: "显示日期", widget: boolean, default: false, required: false }
           - { name: showPagination, label: "上下篇导航", widget: boolean, default: false, required: false }
@@ -135,4 +182,7 @@ collections:
           - { name: showWordCount, label: "字数", widget: boolean, default: false, required: false }
           - { name: showZenMode, label: "禅模式", widget: boolean, default: false, required: false }
           - { name: showRelatedContent, label: "相关文章", widget: boolean, default: false, required: false }
-          - { name: body, label: "正文", widget: markdown }
+          - name: body
+            label: "正文"
+            widget: markdown
+            hint: "保留 `{{< contributors >}}` 短代码，它会自动渲染上面的贡献者卡片。"
