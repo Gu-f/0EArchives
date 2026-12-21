@@ -149,8 +149,16 @@
       .replace(/\\/g, "/")
       .replace(/^\/+/, "");
     const collection = String(entry?.get?.("collection") || "");
+    const slug = String(entry?.get?.("slug") || "").trim();
 
     // Hugo 的 URL 会转为小写，这里只用于预览时拼接相对资源地址，不修改正文内容。
+    // 优先用 slug，因为它对应 preview_path / Hugo 生成的最终 URL；path 主要留给 pages。
+    if ((collection === "posts" || collection === "docs") && slug) {
+      const segment = encodeURIComponent(decodePathSegment(slug)).toLowerCase();
+
+      return new URL(`/${collection}/${segment}/`, window.location.origin).href;
+    }
+
     const route = (() => {
       if (!path) {
         if (collection === "posts") return "posts/";
@@ -249,9 +257,13 @@
     for (const candidate of assetCandidatesForSource(value, entryPath)) {
       try {
         const asset = getAsset?.(candidate);
+        const url = asset?.url;
 
-        if (asset?.url) {
-          return asset.url;
+        // Sveltia 的 AssetProxy 初始值可能是 /content/...，甚至带上站点域名的 HTTP URL；
+        // 加载完成后才会换成 blob: URL。这里只接受 blob，其余交给下方按 Hugo URL 拼接，
+        // 避免预览指向线上不存在的 /content/...。
+        if (url && /^blob:/i.test(url)) {
+          return url;
         }
       } catch {
         // 找不到 asset 时继续尝试其他路径。
