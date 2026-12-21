@@ -5,6 +5,11 @@
   "name": "0earchives",
   "compatibility_date": "2026-12-21",
 
+  // Wrangler 默认会把 Dashboard 里手动添加的运行时变量当作临时配置；
+  // Workers Builds 执行 npx wrangler deploy 时可能覆盖/移除它们。
+  // 开启后保留 Dashboard 中的 Variables and Secrets，避免每次部署丢失。
+  "keep_vars": true,
+
   // 鉴权端点入口（sveltia-cms-auth），只处理下面 run_worker_first 列出的路径
   "main": "./worker/index.js",
 
