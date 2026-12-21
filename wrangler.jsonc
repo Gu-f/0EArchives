@@ -1,0 +1,23 @@
+// Cloudflare Workers 部署配置：静态站点 + CMS 鉴权端点（Workers Builds 的 Deploy command 会读取此文件）
+// 文档：https://developers.cloudflare.com/workers/static-assets/
+{
+  // 必须与 Cloudflare 控制台里创建的 Worker 名称完全一致，否则会部署出第二个 Worker
+  "name": "0earchives",
+  "compatibility_date": "2026-12-21",
+
+  // 鉴权端点入口（sveltia-cms-auth），只处理下面 run_worker_first 列出的路径
+  "main": "./worker/index.js",
+
+  "assets": {
+    "directory": "./public",
+    // 只有这些路径会执行 Worker 脚本；其余请求（含 /admin/ 的静态文件）全部直接走静态资源，
+    // 不消耗 Worker 请求额度。列表需与 worker/sveltia-cms-auth.js 的路由保持一致。
+    "run_worker_first": ["/auth", "/callback", "/oauth/*"],
+    // 找不到文件时返回 public/404.html（Hugo 默认会生成）
+    "not_found_handling": "404-page"
+  },
+
+  // 已关闭 *.workers.dev 访问，只走自定义域 0e.pw（不影响 Preview URLs）。
+  // 绑定域名前如需用 0earchives.<子域>.workers.dev 测试，改为 true 或删除此行。
+  "workers_dev": false
+}

@@ -5,8 +5,8 @@ backend:
   repo: Gu-f/0EArchives
   branch: main
 
-  # ↓↓↓ 部署后把这里换成你自己的 sveltia-cms-auth Worker 地址（不带结尾斜杠） ↓↓↓
-  base_url: https://auth.0e.pw
+  # 鉴权端点（sveltia-cms-auth）已内置在本站 Worker 中，与站点同源，直接写站点地址即可
+  base_url: https://0e.pw
 
   # Open Authoring：没有仓库写权限的用户，在自己的 fork 里开分支并发起 PR
   open_authoring: true

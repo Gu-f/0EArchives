@@ -41,6 +41,28 @@ Theme Ver: 3.13.0
 并通过 Pull Request 提交到本仓库的 `main` 分支，由维护者审核后合并。维护者本人拥有仓库写权限，
 可直接在仓库分支上使用完整的 Editorial Workflow。
 
+### 部署（Cloudflare Workers）
+
+站点与 CMS 鉴权端点部署为**同一个 Worker**（`0earchives`），由 Workers Builds 在 push 时自动构建：
+
+| 设置 | 值 |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `git submodule update --init --recursive && hugo --gc --minify` |
+| Deploy command | `npx wrangler deploy` |
+| Preview command | `npx wrangler preview` |
+| Root directory | 留空 |
+| 构建变量（Settings > Build） | `HUGO_VERSION = 0.172.3` |
+| 运行时变量（Settings > Variables and Secrets） | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`（Encrypt）、`ALLOWED_DOMAINS = 0e.pw` |
+
+- `wrangler.jsonc`：Worker 名称、静态资源目录 `./public`、404 处理；`run_worker_first` 把
+  `/auth`、`/callback`、`/oauth/*` 交给 `worker/index.js`，其余请求（含 `/admin/`）全部走静态资源。
+- `worker/sveltia-cms-auth.js`：从 [sveltia/sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth)
+  复制的 GitHub OAuth 鉴权端点（MIT，见 `worker/LICENSE.sveltia-cms-auth.txt`）；更新时按文件头注释重新复制。
+- GitHub OAuth App 的 Authorization callback URL 填 `https://0e.pw/callback`；
+  `static/admin/config.yml` 的 `base_url` 为 `https://0e.pw`（与站点同源）。
+- 自定义域名：Workers & Pages → `0earchives` → Settings → Domains & Routes → Add Custom domain `0e.pw`。
+
 ### License
 
 **Apache-2.0 license**

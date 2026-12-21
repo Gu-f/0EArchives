@@ -17,6 +17,7 @@ resources/
 #others
 node_modules
 .hugo_build.lock
+.wrangler/
 
 # OS generated files
 .DS_Store
